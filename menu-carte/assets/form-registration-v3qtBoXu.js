@@ -1,0 +1,1 @@
+import{Li as e,Ui as t,_a as n,qi as r}from"./vendor-6JqNNNJc.js";function i(e){let t=n([]);return r(e,{register:e=>t.value.push(e),unregister:e=>{let n=t.value.indexOf(e);n!==-1&&t.value.splice(n,1)}}),{formFields:t}}function a(n,r){let i=e(n,null);i&&(i.register(r),t(()=>i.unregister(r)))}export{a as n,i as t};

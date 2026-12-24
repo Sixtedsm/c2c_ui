@@ -1,1 +1,0 @@
-import{Bi as e,Vi as t}from"./vendor-BtwpLq39.js";var n=new Set;function r(r){t(()=>n.add(r)),e(()=>n.delete(r))}async function i(){if(!n.size)return window.location.reload(),new Promise(()=>{});await Promise.allSettled([...n].map(e=>e()))}export{r as n,i as t};
