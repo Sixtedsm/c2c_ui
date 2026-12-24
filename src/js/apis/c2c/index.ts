@@ -4,6 +4,7 @@ import FavouritesService from './FavouritesService';
 import FeedService from './FeedService';
 import ForumService from './ForumService';
 import ModeratorService from './ModeratorService';
+import OutingPreparationsService from './OutingPreparationsService';
 import UserProfileService from './UserProfileService';
 import {
   densityHeatmap,
@@ -51,6 +52,7 @@ export class CamptocampApi extends BaseApi {
   feed: FeedService;
   forum: ForumService;
   favourites: FavouritesService;
+  outingPreparations: OutingPreparationsService;
   // one DocumentService per document type (c2c.route, c2c.waypoint...), from constants.documentTypes
   [documentType: string]: unknown;
 
@@ -63,6 +65,7 @@ export class CamptocampApi extends BaseApi {
     this.feed = new FeedService(this);
     this.forum = new ForumService(this);
     this.favourites = new FavouritesService(this);
+    this.outingPreparations = new OutingPreparationsService(this);
 
     for (const type of constants.documentTypes) {
       this[type] = new DocumentService(this, type);

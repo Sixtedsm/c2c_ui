@@ -1,0 +1,70 @@
+/* the parts of the page of a preparation, which its tabs and its windows share */
+.prep-heading {
+  margin: 1.25rem 0 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.prep-heading:first-child {
+  margin-top: 0;
+}
+
+.prep-muted {
+  color: var(--app-text-muted);
+  font-size: var(--c2c-size-7);
+}
+
+/* the colour of a track, as on the map */
+.prep-swatch {
+  flex: none;
+  width: 1.1rem;
+  height: 5px;
+  border-radius: 3px;
+}
+
+.prep-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--app-border);
+}
+
+/* the fields of a row: on one line where they fit */
+.prep-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0;
+}
+
+.prep-fields .is-main {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.prep-fields .is-short {
+  flex: 0 0 auto;
+  width: 8rem;
+}
+
+.prep-more {
+  margin-top: 0.75rem;
+}
+
+/* the search of a document: wide enough for what it asks */
+.prep-search,
+.prep-search .input-document-body {
+  width: 100%;
+  max-width: 28rem;
+}
+
+/* a text of the user, with its line breaks */
+.prep-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

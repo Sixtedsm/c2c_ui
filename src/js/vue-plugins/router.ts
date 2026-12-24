@@ -136,6 +136,15 @@ const MeView = translatedView('user/MeView', () => import('@/views/user/MeView.v
 const SettingsView = translatedView('user/SettingsView', () => import('@/views/user/SettingsView.vue'));
 const FavouritesView = translatedView('user/FavouritesView', () => import('@/views/user/FavouritesView.vue'));
 const DraftsView = translatedView('user/DraftsView', () => import('@/views/user/DraftsView.vue'));
+// the preparations of outings
+const PreparationsView = translatedView(
+  'preparations/PreparationsView',
+  () => import('@/views/preparations/PreparationsView.vue')
+);
+const PreparationView = translatedView(
+  'preparations/PreparationView',
+  () => import('@/views/preparations/PreparationView.vue')
+);
 const AppGuideView = translatedView('static-views/AppGuideView', () => import('@/views/static-views/AppGuideView.vue'));
 
 const routes: RouteRecordRaw[] = [
@@ -194,6 +203,15 @@ const routes: RouteRecordRaw[] = [
   { path: '/offline', alias: '/favourites', name: 'offline', component: FavouritesView },
   // the outing drafts of the device (src/stores/outing-queue.ts); signed out, it says some wait for their author
   { path: '/drafts', name: 'drafts', component: DraftsView },
+  { path: '/preparations', name: 'preparations', component: PreparationsView, meta: { requiresAuth: true } },
+  // one of them, by the end of its link: signed out too, when it is shared with anyone who has it
+  {
+    path: '/preparations/:token([\\w-]+)',
+    name: 'preparation',
+    component: PreparationView,
+    // its tabs: they do not scroll the page up
+    meta: { displayQueryKeys: ['tab', 'edit'] },
+  },
   { path: '/app-guide', name: 'app-guide', component: AppGuideView },
 
   // leaves the UI for the forum before any component is needed: vue-router's types want one on every route

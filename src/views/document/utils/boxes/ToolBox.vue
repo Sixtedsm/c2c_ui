@@ -288,6 +288,7 @@ import constants from '@/js/constants';
 import { toLonLat } from '@/js/geo/projection';
 import getFundraiser from '@/js/get-fundraiser';
 import { hasTimedTrack, locateOutingImages } from '@/js/locate-outing-images';
+import { meteoblueUrl } from '@/js/meteoblue';
 import { cookedDocumentProperty, useDocumentType } from '@/js/properties';
 import { notify } from '@/js/toast';
 import { SAVABLE_TYPES } from '@/pwa/offline-store';
@@ -532,34 +533,14 @@ const shouldAddWheatherLink = computed(
   () => (props.document.type === 'w' || props.document.type === 'r') && props.document?.geometry?.geom
 );
 
-const linkToMeteoBlue = computed(() => {
-  let lang;
-  switch ($language.current) {
-    case 'fr':
-      lang = 'fr/meteo/semaine';
-      break;
-    case 'it':
-      lang = 'it/tempo/settimana';
-      break;
-    case 'de':
-      lang = 'de/wetter/woche';
-      break;
-    case 'es':
-    case 'eu':
-    case 'ca':
-      lang = 'es/tiempo/semana';
-      break;
-    case 'en':
-    default:
-      lang = 'en/weather/week';
-  }
-  const [lon, lat] = toLonLat(coordinates());
-  const coords = `${lat.toFixed(4)}N${lon.toFixed(4)}E`;
-  // use waypoint elevation, or elevation of difficuties or max elevation for routes, otherwise nothing
-  const elevation =
-    props.document.elevation ?? props.document.difficulties_height ?? props.document.elevation_max ?? '';
-  return `https://meteoblue.com/${lang}/${coords}${elevation}`;
-});
+const linkToMeteoBlue = computed(() =>
+  meteoblueUrl(
+    toLonLat(coordinates()),
+    // use waypoint elevation, or elevation of difficuties or max elevation for routes, otherwise nothing
+    props.document.elevation ?? props.document.difficulties_height ?? props.document.elevation_max,
+    $language.current
+  )
+);
 
 // the observations of wildlife and plants within 3 km of a route or of a waypoint, on iNaturalist
 const linkToObservations = computed(() => {

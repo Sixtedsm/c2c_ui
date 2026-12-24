@@ -162,6 +162,8 @@ export function useAccountLinks() {
     // the favourites of every type; the map of the favourite routes is a button of their page
     { key: 'favourites', to: { name: 'offline' }, text: $gettext('Favourites'), icon: 'bookmark' },
     { key: 'trackers', to: { name: 'trackers' }, text: $gettext('Activity trackers'), icon: 'location-crosshairs' },
+    // the outings to come, before those done
+    { key: 'preparations', to: { name: 'preparations' }, text: $gettext('My preparations'), icon: 'flag-checkered' },
     {
       key: 'outings',
       to: { name: 'outings', query: { u: $user.id } },

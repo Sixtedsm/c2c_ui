@@ -156,7 +156,12 @@
             </ul>
           </li>
         </ul>
+        <!-- one day per track of a page to prepare the outing (PreparationsView.vue) -->
         <div v-if="selectedTracks.length > 1" class="panel-merge">
+          <router-link :to="preparationLocation" class="button is-small">
+            <fa-icon icon="flag-checkered" />
+            <span>{{ $gettext('Prepare an outing with these tracks') }}</span>
+          </router-link>
           <button type="button" class="button is-small" @click="mergeSelected">
             <fa-icon icon="object-group" />
             <span>{{ $gettext('Merge the selected tracks') }} ({{ selectedTracks.length }})</span>
@@ -205,6 +210,10 @@
             <fa-icon icon="plus" />
             <span>{{ $gettext('Create an outing with this track') }}</span>
           </a>
+          <router-link v-if="selectedTracks.length === 1" :to="preparationLocation" class="button is-small">
+            <fa-icon icon="flag-checkered" />
+            <span>{{ $gettext('Prepare an outing') }}</span>
+          </router-link>
           <button type="button" class="button is-small" @click="exportTracks([selectedTrack], selectedTrack.name)">
             <fa-icon icon="download" />
             <span>{{ $gettext('Download GPX') }}</span>
@@ -507,6 +516,11 @@ const outingHref = computed(() => (outingLocation.value ? router.resolve(outingL
 function createOuting() {
   if (outingLocation.value) void router.push(outingLocation.value);
 }
+
+const preparationLocation = computed(() => ({
+  name: 'preparations',
+  query: { tracks: selectedTracks.value.map((track) => track.id).join(',') },
+}));
 
 // --- selection ---
 

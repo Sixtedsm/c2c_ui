@@ -3,6 +3,8 @@
 // (src/stores/favourites.ts). One copy per user of the device.
 import { del, get, keys, set } from 'idb-keyval';
 
+import { forgetPreparations } from './preparations-cache';
+
 export interface Favourite {
   // the document type of the UI: route, waypoint...
   type: string;
@@ -51,4 +53,5 @@ export const syncedUsers = async () => (await syncedKeys()).map((key) => Number(
 export const forgetSyncedUsers = async () => Promise.all((await syncedKeys()).map((key) => del(key)));
 
 // what a user signing out leaves of their account on the device: nothing
-export const forgetUser = (userId: number) => Promise.all([del(listKey(userId)), del(pendingKey(userId))]);
+export const forgetUser = (userId: number) =>
+  Promise.all([del(listKey(userId)), del(pendingKey(userId)), forgetPreparations(userId)]);

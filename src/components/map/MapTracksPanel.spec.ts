@@ -23,11 +23,11 @@ const mountPanel = async (props: Record<string, unknown>) => {
   setActivePinia(pinia);
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['route', 'outing', 'waypoint'].map((name) => ({
-      path: `/${name}/:id`,
-      name,
-      component: { render: () => null },
-    })),
+    routes: [
+      ...['route', 'outing', 'waypoint'].map((name) => ({ path: `/${name}/:id`, name })),
+      { path: '/outings/add/:lang', name: 'outing-add' },
+      { path: '/preparations', name: 'preparations' },
+    ].map((route) => ({ ...route, component: { render: () => null } })),
   });
   await router.push('/route/1');
   const wrapper = mount(MapTracksPanel, {
@@ -190,6 +190,37 @@ describe('MapTracksPanel', () => {
     expect(wrapper.emitted('update:selected')).toHaveLength(2);
     expect(wrapper.emitted('update:selected')![1]).toEqual([[store.files[0].tracks[0].id]]);
     expect(wrapper.emitted('fit')).toHaveLength(2);
+  });
+
+  it('starts the preparation of an outing with the tracks selected', async () => {
+    const wrapper = await mountPanel({ selected: ['a'] });
+    const track = (id: string) => ({
+      id,
+      name: id,
+      geometry: {
+        type: 'LineString' as const,
+        coordinates: [
+          [5, 45, 0, 0],
+          [5.1, 45.1, 0, 0],
+        ],
+      },
+      color: '#ff0000',
+      visible: true,
+    });
+    useGpsFilesStore().add({
+      id: 'f',
+      name: 'f',
+      tracks: [track('a'), track('b')],
+      waypoints: [],
+      visible: true,
+      added: 1,
+    });
+    await flushPromises();
+    const link = () => wrapper.findAll('a').filter((item) => item.text().startsWith('Prepare an outing'));
+    expect(link().map((item) => item.attributes('href'))).toEqual(['/preparations?tracks=a']);
+    // in the order they were selected: that of the days
+    await wrapper.setProps({ selected: ['b', 'a'] });
+    expect(link().map((item) => item.attributes('href'))).toEqual(['/preparations?tracks=b,a']);
   });
 
   it('shows again the file of a document that was hidden', async () => {

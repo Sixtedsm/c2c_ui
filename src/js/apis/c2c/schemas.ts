@@ -1487,3 +1487,69 @@ export const routeCrowding = z.object({
 });
 
 export type RouteCrowding = z.output<typeof routeCrowding>;
+
+// the preparations of outings (v6_api web/outing_preparations.py): the content of a preparation, sent back as it is
+// changed, so the schema names all its fields
+const preparationItem = z.object({ text: z.string(), done: z.boolean(), who: z.string() });
+const preparationUser = z.object({
+  user_id: z.number(),
+  name: z.nullable(z.string()),
+  forum_username: z.string(),
+});
+const preparationRole = z.enum(['owner', 'member', 'reader']);
+const preparationVisibility = z.enum(['private', 'members', 'link']);
+
+export const outingPreparationContent = z.object({
+  title: z.string(),
+  date_start: z.nullable(z.string()),
+  date_end: z.nullable(z.string()),
+  activities: z.array(z.string()),
+  days: z.array(
+    z.object({
+      title: z.string(),
+      color: z.nullable(z.string()),
+      // the track: its lines, of [lon, lat] or [lon, lat, elevation] points
+      lines: z.array(z.array(z.array(z.number()))),
+      steps: z.array(z.object({ time: z.nullable(z.string()), name: z.string(), elevation: z.nullable(z.number()) })),
+    })
+  ),
+  topos: z.array(z.object({ document_id: z.number(), type: z.enum(['r', 'w']), title: z.string() })),
+  checks: z.array(preparationItem),
+  participants: z.array(z.object({ name: z.string(), status: z.enum(['organizes', 'comes', 'maybe']) })),
+  meeting: z.string(),
+  gear: z.array(preparationItem),
+  notes: z.string(),
+});
+export type OutingPreparationContent = z.input<typeof outingPreparationContent>;
+
+// GET /outing-preparations/:token
+export const outingPreparation = z.object({
+  token: z.string(),
+  // what the user is for it: who reads it by its link only is a reader
+  role: preparationRole,
+  visibility: preparationVisibility,
+  version: z.number(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  // the owner and the members: hidden from the readers
+  owner: z.nullable(preparationUser),
+  members: z.array(preparationUser),
+  content: outingPreparationContent,
+});
+export type OutingPreparation = z.input<typeof outingPreparation>;
+
+// GET /outing-preparations
+export const outingPreparations = z.object({
+  preparations: z.array(
+    z.object({
+      token: z.string(),
+      role: preparationRole,
+      visibility: preparationVisibility,
+      updated_at: z.string(),
+      title: z.string(),
+      date_start: z.nullable(z.string()),
+      date_end: z.nullable(z.string()),
+      activities: z.array(z.string()),
+    })
+  ),
+});
