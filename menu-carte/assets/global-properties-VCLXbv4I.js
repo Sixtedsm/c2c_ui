@@ -1,0 +1,1 @@
+import{Mi as e}from"./vendor-BtwpLq39.js";function t(){return e().appContext.config.globalProperties}export{t};

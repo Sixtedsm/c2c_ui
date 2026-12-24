@@ -1,0 +1,1 @@
+var e={fr:`fr/meteo/semaine`,it:`it/tempo/settimana`,de:`de/wetter/woche`,es:`es/tiempo/semana`,eu:`es/tiempo/semana`,ca:`es/tiempo/semana`,en:`en/weather/week`};function t([t,n],r,i){return`https://meteoblue.com/${e[i??`en`]??e.en}/${n.toFixed(4)}N${t.toFixed(4)}E${r??``}`}export{t};

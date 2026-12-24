@@ -1,0 +1,1 @@
+var e=[`layer`,`slopes`,`overlays`,`waypoints`,`protection`,`pin`],t=`view`,n=`monochrome`,r=`oact`,i=[...e,t,n,r],a=`bbox`,o=[...i,a];function s(e){return Object.fromEntries(Object.entries(e).filter(([e])=>!i.includes(e)))}export{n as a,s as c,e as i,i as n,r as o,o as r,t as s,a as t};

@@ -1,0 +1,1 @@
+import{Bi as e,Pi as t,Wi as n,ma as r}from"./vendor-BtwpLq39.js";function i(e){let t=r([]);return n(e,{register:e=>t.value.push(e),unregister:e=>{let n=t.value.indexOf(e);n!==-1&&t.value.splice(n,1)}}),{formFields:t}}function a(n,r){let i=t(n,null);i&&(i.register(r),e(()=>i.unregister(r)))}export{a as n,i as t};

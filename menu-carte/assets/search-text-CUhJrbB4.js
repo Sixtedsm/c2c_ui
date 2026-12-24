@@ -1,0 +1,1 @@
+function e(e){let t=(e??``).trim();return t.length>=3||t.length===2&&/\d/.test(t)}export{e as t};

@@ -1,0 +1,1 @@
+var e=e=>!!(e.ctrlKey||e.metaKey||e.shiftKey),t=t=>e(t)||t.button===1;export{t};
