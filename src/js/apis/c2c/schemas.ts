@@ -486,6 +486,14 @@ export const densityHeatmap = z.object({
   buckets: z.array(z.object({ x: z.number(), y: z.number(), count: z.number() })),
 });
 
+// GET /outings/map/passages: how many outings went through each cell of a box ([i, j, count]: the cell from (i, j) * size
+// to (i + 1, j + 1) * size, in EPSG:3857), from their tracks
+export const outingsPassages = z.object({
+  size: z.number(),
+  cells: z.array(z.tuple([z.number(), z.number(), z.number()])),
+  truncated: z.boolean(),
+});
+
 // GET /outings/map/tracks, /routes/map/tracks: the tracks (GeoJSON) in a box, none if there are too many of them
 // (with the activities, the dates of an outing and the ratings that are set: the fields of the documents listing).
 // With `partners=1` the outings overlay also gets the tracks of the partner outings: no `document_id`, but an `id`

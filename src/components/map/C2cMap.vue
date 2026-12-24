@@ -839,6 +839,7 @@ import {
 } from './map-url-state';
 import { dotGlyph, lineGlyph } from './overlay-glyphs';
 import type { Waypoint as CameraWaypoint } from './panorama-peaks';
+import { fetchPassages, passageBoxes, passageFeatures, passagesLayer } from './passages';
 import {
   crossedAreas,
   documentFlights,
@@ -1138,6 +1139,11 @@ const props = defineProps({
   densitySettingsTitle: {
     type: String,
     default: '',
+  },
+  // on: the Outings overlay shows the paths that people take (passages.ts) where it has too many tracks to draw them
+  passages: {
+    type: Boolean,
+    default: false,
   },
   densityFilterCount: {
     type: Number,
@@ -2296,6 +2302,7 @@ function style() {
     profile: { type: 'geojson', data: EMPTY_COLLECTION },
     'documents-3d': { type: 'geojson', data: EMPTY_COLLECTION },
     'flight-shadows': { type: 'geojson', data: EMPTY_COLLECTION },
+    passages: { type: 'geojson', data: EMPTY_COLLECTION },
     'track-highlight': { type: 'geojson', data: EMPTY_COLLECTION },
     'user-tracks': { type: 'geojson', data: EMPTY_COLLECTION },
     'filter-outline': { type: 'geojson', data: EMPTY_COLLECTION },
@@ -2362,6 +2369,7 @@ function style() {
       source: 'filter-outline',
       paint: { 'line-color': '#3e8ed0', 'line-width': 2.5, 'line-dasharray': [3, 2] },
     },
+    passagesLayer(),
     ...DENSITY_TYPES.flatMap(densityLayers),
     ...documentsLayers,
     ...userTracksLayers,
@@ -3554,6 +3562,9 @@ const densityRequests: Partial<Record<DensityType, AbortController>> = {};
 // only the answer to the latest request of an overlay is displayed: they can arrive out of order
 const densityRequestIds: Record<DensityType, number> = { outing: 0, route: 0 };
 
+// whether the API answered that it has no passages
+let passagesMissing = false;
+
 const densityFilters = (type: DensityType) => (type === 'outing' ? props.tracksFilters : props.routesFilters) ?? {};
 
 function trackSwatchStyle(document: OverlayTrack) {
@@ -3590,17 +3601,17 @@ const trackKey = (entry: TrackEntry) => `track:${entry.type}:${overlayTrackId(en
 // the property of the features of a partner track that has its color (density-overlays.ts)
 const trackSource = (entry: TrackEntry) => (isPartnerTrack(entry.document) ? { source: entry.document.source } : {});
 
-function showDensity(type: DensityType, heatmap: boolean) {
-  map?.setLayoutProperty(`heatmap-${type}`, 'visibility', visibility(heatmap));
+function showDensity(type: DensityType, shown: 'heatmap' | 'passages' | 'tracks' | null) {
+  map?.setLayoutProperty(`heatmap-${type}`, 'visibility', visibility(shown === 'heatmap'));
+  if (type === 'outing') map?.setLayoutProperty('passages', 'visibility', visibility(shown === 'passages'));
   for (const part of ['casing', 'line']) {
-    map?.setLayoutProperty(`tracks-${type}-${part}`, 'visibility', visibility(!heatmap));
+    map?.setLayoutProperty(`tracks-${type}-${part}`, 'visibility', visibility(shown === 'tracks'));
   }
 }
 
 function hideDensity(type: DensityType) {
   setOverlayTracks(type, []);
-  map?.setLayoutProperty(`heatmap-${type}`, 'visibility', 'none');
-  for (const part of ['casing', 'line']) map?.setLayoutProperty(`tracks-${type}-${part}`, 'visibility', 'none');
+  showDensity(type, null);
 }
 
 function cancelDensityRequest(type: DensityType) {
@@ -3665,13 +3676,22 @@ async function updateDensityOverlay(type: DensityType) {
             properties: { key: trackKey(entry), ...trackSource(entry) },
           })),
         });
-        showDensity(type, false);
+        showDensity(type, 'tracks');
         setOverlayTracks(type, drawn);
         shownDensity[type] = key;
         return;
       }
       // too many tracks to draw them: their density, as when zoomed out
     }
+    if (type === 'outing' && (await showPassages(densityFilters(type), isCurrent))) {
+      if (!isCurrent()) return;
+      closeTrackPanel();
+      showDensity(type, 'passages');
+      setOverlayTracks(type, []);
+      shownDensity[type] = key;
+      return;
+    }
+    if (!isCurrent()) return;
     // the size of the cells comes from the box, on the server
     const { data } = await overlay.getHeatmap(params, signal);
     if (!isCurrent()) return;
@@ -3685,7 +3705,7 @@ async function updateDensityOverlay(type: DensityType) {
         properties: { weight: heatmapWeight(bucket.count, maxCount) },
       })),
     });
-    showDensity(type, true);
+    showDensity(type, 'heatmap');
     setOverlayTracks(type, []);
     shownDensity[type] = key;
   } catch (error) {
@@ -3697,6 +3717,25 @@ async function updateDensityOverlay(type: DensityType) {
       turnOffDensityOverlays();
     }
     // any other error: the overlays are non-critical, leave the map usable
+  }
+}
+
+/** Shows the paths that people take, where a map offers them and its view is not too wide. False without them */
+async function showPassages(filters: Record<string, string | number>, isCurrent: () => boolean) {
+  const boxes = props.passages && !passagesMissing ? passageBoxes(getExtent()) : null;
+  if (!boxes) return false;
+  try {
+    const passages = await fetchPassages(boxes, filters);
+    if (!isCurrent()) return true;
+    (map!.getSource('passages') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: passageFeatures(passages),
+    });
+    return true;
+  } catch (error) {
+    // an API that does not have them (404): not asked again. The density, then
+    if ((error as { response?: { status?: number } } | null)?.response?.status === 404) passagesMissing = true;
+    return false;
   }
 }
 
@@ -3765,7 +3804,11 @@ const RECENT_COUNT = 30;
 // of the tracks. Returns whether there is a density under the click.
 function listRecentTracks(event: MapMouseEvent, touch: boolean) {
   const types = DENSITY_TYPES.filter(
-    (type) => densityEnabled[type] && map!.getLayoutProperty(`heatmap-${type}`, 'visibility') === 'visible'
+    (type) =>
+      densityEnabled[type] &&
+      [`heatmap-${type}`, ...(type === 'outing' ? ['passages'] : [])].some(
+        (id) => map!.getLayoutProperty(id, 'visibility') === 'visible'
+      )
   );
   if (!types.length) return false;
 

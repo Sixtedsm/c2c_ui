@@ -1061,6 +1061,81 @@ describe('C2cMap', () => {
     wrapper.unmount();
   });
 
+  describe('the paths that people take, in the Outings overlay (passages)', () => {
+    const passages = (cells: number[][]) => ({ data: { size: 15, cells, truncated: false } }) as never;
+    const show = async (props: Record<string, unknown> = { passages: true }, zoom = 11) => {
+      vi.spyOn(c2c, 'getOutingsHeatmap').mockResolvedValue({ data: { buckets: [] } } as never);
+      const mounted = await mountMap(props);
+      mounted.map.zoom = zoom;
+      // each test has its own place: the boxes are kept
+      mounted.map.extent = [6 + place, 45, 6.1 + place, 45.05];
+      place += 1;
+      await mounted.wrapper
+        .findAll('.layer-button, .overlay-chip')
+        .find((button) => button.text() === 'Outings')!
+        .trigger('click');
+      await flushPromises();
+      return mounted;
+    };
+    let place = 0;
+
+    it('shows them instead of the density, and hides them with the overlay', async () => {
+      vi.spyOn(c2c, 'getOutingsPassages').mockResolvedValue(passages([[1, 2, 3]]));
+      const { wrapper, map } = await show();
+
+      expect(map.layout.passages.visibility).toBe('visible');
+      expect(map.layout['heatmap-outing'].visibility).toBe('none');
+      expect((map.data.passages as FeatureCollection).features.length).toBeGreaterThan(0);
+
+      await wrapper
+        .findAll('.layer-button, .overlay-chip')
+        .find((button) => button.text() === 'Outings')!
+        .trigger('click');
+      expect(map.layout.passages.visibility).toBe('none');
+      wrapper.unmount();
+    });
+
+    it('shows them where there are too many tracks to draw', async () => {
+      vi.spyOn(c2c, 'getOutingsPassages').mockResolvedValue(passages([[1, 2, 3]]));
+      vi.spyOn(c2c, 'getOutingsTracks').mockResolvedValue({ data: { documents: [], truncated: true } } as never);
+      const { wrapper, map } = await show({ passages: true }, 14);
+
+      expect(map.layout.passages.visibility).toBe('visible');
+      expect(map.layout['tracks-outing-line'].visibility).toBe('none');
+      wrapper.unmount();
+    });
+
+    it('shows the density on a map without them, or if the API fails', async () => {
+      const get = vi.spyOn(c2c, 'getOutingsPassages').mockRejectedValue({ response: { status: 500 } });
+      const without = await show({});
+      expect(get).not.toHaveBeenCalled();
+      expect(without.map.layout['heatmap-outing'].visibility).toBe('visible');
+      without.wrapper.unmount();
+
+      const failing = await show();
+      expect(get).toHaveBeenCalled();
+      expect(failing.map.layout['heatmap-outing'].visibility).toBe('visible');
+      expect(failing.map.layout.passages.visibility).toBe('none');
+      failing.wrapper.unmount();
+    });
+
+    it('does not ask again an API that does not have them (404)', async () => {
+      const get = vi.spyOn(c2c, 'getOutingsPassages').mockRejectedValue({ response: { status: 404 } });
+      const { wrapper, map } = await show();
+      const calls = get.mock.calls.length;
+
+      map.extent = [16, 45, 16.1, 45.05];
+      map.fire('moveend');
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await flushPromises();
+
+      expect(calls).toBeGreaterThan(0);
+      expect(get).toHaveBeenCalledTimes(calls);
+      expect(map.layout['heatmap-outing'].visibility).toBe('visible');
+      wrapper.unmount();
+    });
+  });
+
   describe('the tracks of the partner outings, in the Outings overlay', () => {
     const hike = {
       document_id: 1,

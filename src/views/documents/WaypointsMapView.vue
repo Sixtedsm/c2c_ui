@@ -16,6 +16,7 @@
         :density-settings-title="$gettext('Activities')"
         :density-filter-count="overlayActivityList.length"
         overlay-scope="map"
+        passages
         snow-overlays
         airspaces-overlay
         ski-routes-selectable

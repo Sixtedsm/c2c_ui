@@ -11,6 +11,7 @@ import {
   documentChanges,
   documentsPage,
   mapPeaks,
+  outingsPassages,
   rotatedImage,
   routeCrowding,
   searchResults,
@@ -157,6 +158,11 @@ export class CamptocampApi extends BaseApi {
 
   getOutingsHeatmap(params?: Params, signal?: AbortSignal) {
     return this.getValidated('/outings/map/heatmap', densityHeatmap, { params, signal });
+  }
+
+  // how many outings went through each place of a box of 20 km at most
+  getOutingsPassages(params?: Params, signal?: AbortSignal) {
+    return this.getValidated('/outings/map/passages', outingsPassages, { params, signal });
   }
 
   getOutingsTracks(params?: Params, signal?: AbortSignal) {
